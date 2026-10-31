@@ -20,6 +20,14 @@
   --accent:#5596E6; --accent-ink:#06101F; --brand2:#FF9A3C; --cold:#4FB3E6; --warm:#FF9A3C; --soft:#17253D; --closed:#1A2436; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+.crit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:.7rem;border-bottom:1px solid var(--line);min-width:760px}
+.crit div{padding:5px 7px;border-right:1px solid var(--line);line-height:1.3}
+.crit div:last-child{border-right:0}
+.crit b.v,.crit b.c{color:#C62828}.crit b.m{color:#E06A0A}.crit b.b{color:#2E7D32}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .crit b.v,:root:not([data-theme="light"]) .crit b.c{color:#FF8A80}:root:not([data-theme="light"]) .crit b.b{color:#81C784}}
+:root[data-theme="dark"] .crit b.v,:root[data-theme="dark"] .crit b.c{color:#FF8A80}:root[data-theme="dark"] .crit b.b{color:#81C784}
+tr.ej td{color:var(--muted);font-style:italic}
+td.acc{font-size:.68rem;white-space:nowrap;text-align:left}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 40px}
 .wrap{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
@@ -106,6 +114,7 @@ td.num{color:var(--muted)}
   <div class="tabs" role="tablist">
     <button type="button" role="tab" id="tab-temp" aria-selected="true" aria-controls="pane-temp">Registro de temperatura</button>
     <button type="button" role="tab" id="tab-inv" aria-selected="false" aria-controls="pane-inv">Registro de inventarios</button>
+    <button type="button" role="tab" id="tab-ven" aria-selected="false" aria-controls="pane-ven">Próximos a vencer</button>
   </div>
   <section id="pane-temp" role="tabpanel" aria-labelledby="tab-temp" style="display:flex;flex-direction:column;gap:14px">
   <p class="hint" style="font-size:.9rem">Llena los datos del local y su horario según la resolución. Las horas de toma se calculan solas y el formato del mes se arma a la derecha, listo para descargar en PDF.</p>
@@ -201,6 +210,49 @@ td.num{color:var(--muted)}
         <div class="sheet">
           <div class="meta" id="iMeta"></div>
           <table id="tblInv"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="pane-ven" role="tabpanel" aria-labelledby="tab-ven" hidden>
+    <div class="inv">
+      <div class="card">
+        <form id="fv" autocomplete="off">
+          <fieldset>
+            <legend>Registro de productos próximos a vencer</legend>
+            <label>Empresa<input id="vEmp" value="SIHUGACK E.I.R.L." readonly tabindex="-1"></label>
+            <label>Botica<select id="vMarca"><option value="" selected disabled>Elegir botica</option><option value="BCDFarma">BOTICA BCD FARMA</option><option value="Boticas Carpediem">BOTICA CARPEDIEM</option></select></label>
+            <label>Sede / almacén<select id="vSede">
+              <option value="" selected disabled>Elegir local</option><option>FAUCETTE A</option><option>FAUCETTE B</option><option>ZOLEZZI A</option><option>ZOLEZZI B</option><option>ZOLEZZI SOTA</option><option>ZOLEZZI SOTB</option><option>COLON A4</option><option>FERRER 213</option><option>FERRER 217</option>
+            </select></label>
+            <label>Dirección (opcional)<input id="vDir" value="" placeholder="Se deja en blanco para llenar a mano"></label>
+            <div class="row2">
+              <label>Fecha del reporte<input id="vFecha" type="date"></label>
+              <label>Alcance (días)<input id="vDias" type="number" min="46" max="365" step="1" value="90"></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Formato</legend>
+            <div class="row3" style="grid-template-columns:1.6fr 1fr 1fr">
+              <label>Código<input id="vCod" value="F-BCD-15"></label>
+              <label>Versión<input id="vVer" value="01"></label>
+              <label>Filas<input id="vFilas" type="number" min="5" max="40" step="1" value="14"></label>
+            </div>
+            <label class="chk"><input id="vEj" type="checkbox" checked> Incluir fila de ejemplo</label>
+          </fieldset>
+          <p class="hint">La fecha puede quedar vacía para llenarla a mano. Con más de 14 filas, el formato sigue en una segunda hoja con el encabezado de la tabla repetido.</p>
+          <div class="actions">
+            <button class="btn" type="submit" id="dlVen">Descargar PDF para imprimir</button>
+            <p class="status" id="statusVen" role="status"></p>
+          </div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="prevhead"><h2 id="vTitle">Vista previa</h2><span class="pill" id="vCodPill">F-BCD-15</span></div>
+        <div class="sheet">
+          <div class="meta" id="vMeta"></div>
+          <div class="crit" id="vCrit"></div>
+          <table id="tblVen"></table>
         </div>
       </div>
     </div>
@@ -338,9 +390,9 @@ $("f").addEventListener("submit",async e=>{
   e.preventDefault();
   await savePDF(buildPDF,$("status"),$("dl"));
 });
-function showTab(t){["temp","inv"].forEach(k=>{$("tab-"+k).setAttribute("aria-selected",k===t);$("pane-"+k).hidden=k!==t});try{localStorage.setItem(KEY+"-tab",t)}catch(e){}}
-$("tab-temp").addEventListener("click",()=>showTab("temp"));$("tab-inv").addEventListener("click",()=>showTab("inv"));
-try{const t=localStorage.getItem(KEY+"-tab");if(t==="inv")showTab("inv")}catch(e){}
+function showTab(t){["temp","inv","ven"].forEach(k=>{$("tab-"+k).setAttribute("aria-selected",k===t);$("pane-"+k).hidden=k!==t});try{localStorage.setItem(KEY+"-tab",t)}catch(e){}}
+$("tab-temp").addEventListener("click",()=>showTab("temp"));$("tab-inv").addEventListener("click",()=>showTab("inv"));$("tab-ven").addEventListener("click",()=>showTab("ven"));
+try{const t=localStorage.getItem(KEY+"-tab");if(t==="inv"||t==="ven")showTab(t)}catch(e){}
 
 const IKEY=KEY+"-inv";
 const INV_HEADS=["N°","N° Inventario (Odoo)","Fecha","Laboratorio(s) inventariado(s)","Clases a contar","Total productos contados","Diferencia valorizada S/","Exactitud (ERI %)","Responsable","V°B° / Firma","Observaciones"];
@@ -397,6 +449,126 @@ $("fi").addEventListener("submit",async e=>{
   if(!$("iSede").value){$("statusInv").textContent="Elige el almacén o sede antes de descargar.";$("iSede").focus();return}
   await savePDF(buildInvPDF,$("statusInv"),$("dlInv"));});
 renderInv();
+
+/* ---------- Próximos a vencer (F-BCD-15) ---------- */
+const VEN_HEADS=["N°","PRODUCTO","LOTE","F. VENC.","DÍAS REST.","ESTADO","UBICACIÓN","STOCK","PROVEEDOR","ACCIÓN TOMADA"];
+const VEN_W=[3,22,7,7,5,5.5,9,4.5,10,21];
+const VEN_EJ=["1","[2604] DOXIORAL CAP x 100 MG x 100 (ejemplo)","2010054","13/01/2027","74","Bajo","B4/Existencias","44",""];
+const BOTICA_TXT={"BCDFarma":"BOTICA BCD FARMA","Boticas Carpediem":"BOTICA CARPEDIEM"};
+const VKEY=KEY+"-ven";
+(function(){try{const o=JSON.parse(localStorage.getItem(VKEY)||"null");if(o){["vCod","vVer","vFilas","vDias"].forEach(k=>{if(o[k])$(k).value=o[k]});if(typeof o.vEj==="boolean")$("vEj").checked=o.vEj}}catch(e){}})();
+function vDias(){return Math.max(46,Math.min(365,parseInt($("vDias").value,10)||90))}
+function vFilas(){return Math.max(5,Math.min(40,parseInt($("vFilas").value,10)||14))}
+function vFecha(){const v=$("vFecha").value;if(!v)return "___/___/______";const [y,m,d]=v.split("-");return d+"/"+m+"/"+y}
+function vCrit(){const d=vDias();return [
+  ["VENCIDO:","retirar de inmediato, sello BAJA (POE-BCD-13)","v"],
+  ["CRÍTICO 0–15 días / ALTO 16–30 días:","canje, devolución o baja","c"],
+  ["MEDIO 31–45 días:","gestionar canje con el proveedor","m"],
+  ["BAJO 46–"+d+" días:","gestionar canje; priorizar dispensación (FEFO)","b"]]}
+function renderVen(){
+  const marca=$("vMarca").value,sede=$("vSede").value,d=vDias();
+  $("vTitle").textContent=sede?"Vista previa · "+sede:"Vista previa";
+  $("vCodPill").textContent=$("vCod").value||"—";
+  $("vMeta").innerHTML=[["Empresa",$("vEmp").value],["Botica",BOTICA_TXT[marca]||"Elegir botica"],["Sede / almacén",sede||"Elegir local"],["Fecha del reporte",vFecha()],["Dirección",$("vDir").value||"________________"],["Alcance","Vencidos y ≤ "+d+" días"],["Código",$("vCod").value],["Versión",$("vVer").value]].map(([k,v])=>"<div><b>"+k+"</b>"+esc(v)+"</div>").join("");
+  $("vCrit").innerHTML=vCrit().map(([a,b,c])=>'<div><b class="'+c+'">'+esc(a)+"</b> "+esc(b)+"</div>").join("");
+  const box=on=>(on?"☑":"☐");
+  const acc=(on)=>box(on)+" Sticker "+box(false)+" Canje "+box(false)+" Devol. "+box(false)+" Baja";
+  let h="<thead><tr>"+VEN_HEADS.map(x=>"<th>"+x+"</th>").join("")+"</tr></thead><tbody>";
+  const n=vFilas(),ej=$("vEj").checked;
+  for(let i=1;i<=n;i++){
+    if(i===1&&ej) h+='<tr class="ej">'+VEN_EJ.map(x=>"<td>"+esc(x)+"</td>").join("")+'<td class="acc">'+acc(true)+"</td></tr>";
+    else h+='<tr><td class="num">'+i+"</td>"+"<td></td>".repeat(8)+'<td class="acc">'+acc(false)+"</td></tr>";
+  }
+  $("tblVen").innerHTML=h+"</tbody>";
+  try{localStorage.setItem(VKEY,JSON.stringify({vCod:$("vCod").value,vVer:$("vVer").value,vFilas:$("vFilas").value,vDias:$("vDias").value,vEj:$("vEj").checked}))}catch(e){}
+}
+function buildVenPDF(){
+  const {jsPDF}=window.jspdf; const doc=new jsPDF({orientation:"landscape",unit:"pt",format:"a4"});
+  const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=26,UW=W-2*M;
+  const AZ=[0,80,166],CL=[229,238,249],LN=[160,182,212];
+  const marca=$("vMarca").value,botica=BOTICA_TXT[marca]||"",d=vDias(),cod=$("vCod").value||"",ver=$("vVer").value||"";
+  /* encabezado: logo | título | código */
+  const hy=M, hh=46, lw=UW*0.18, cw=UW*0.16;
+  doc.setDrawColor(...LN);doc.setLineWidth(.6);
+  doc.rect(M,hy,UW,hh);doc.line(M+lw,hy,M+lw,hy+hh);doc.line(W-M-cw,hy,W-M-cw,hy+hh);
+  const L=LOGOS[marca]; if(L){let lh=hh-12,lw2=lh*L.r; if(lw2>lw-14){lw2=lw-14;lh=lw2/L.r} try{doc.addImage(L.src,"JPEG",M+(lw-lw2)/2,hy+(hh-lh)/2,lw2,lh)}catch(e){}}
+  const cx=M+lw+(UW-lw-cw)/2;
+  doc.setFont("helvetica","bold");doc.setFontSize(13);doc.setTextColor(...AZ);
+  doc.text("REGISTRO DE PRODUCTOS PRÓXIMOS A VENCER",cx,hy+21,{align:"center"});
+  doc.setFont("helvetica","italic");doc.setFontSize(7.5);doc.setTextColor(90);
+  doc.text("Reporte del ERP (Odoo): lotes vencidos y por vencer dentro de los próximos "+d+" días",cx,hy+33,{align:"center"});
+  doc.setFont("helvetica","bold");doc.setFontSize(17);doc.setTextColor(...AZ);
+  doc.text(cod,W-M-cw/2,hy+hh/2+6,{align:"center"});
+  /* datos */
+  const lab={fontStyle:"bold",fillColor:CL};
+  doc.autoTable({startY:hy+hh+10,margin:{left:M,right:M},theme:"grid",
+    styles:{fontSize:7.5,cellPadding:3,lineColor:LN,lineWidth:.4,textColor:30,valign:"middle"},
+    columnStyles:{0:{...lab,cellWidth:UW*0.09},1:{cellWidth:UW*0.14},2:{...lab,cellWidth:UW*0.07},3:{cellWidth:UW*0.15},4:{...lab,cellWidth:UW*0.08},5:{cellWidth:UW*0.22},6:{...lab,cellWidth:UW*0.10},7:{cellWidth:UW*0.15}},
+    body:[["Empresa:",$("vEmp").value,"Botica:",botica,"Dirección:",$("vDir").value,"Sede/Almacén:",$("vSede").value],
+          ["Fecha del reporte:",vFecha(),"Alcance:","Vencidos y hasta "+d+" días",{content:"",colSpan:4,styles:{fillColor:[255,255,255]}}]]});
+  /* niveles */
+  let y=doc.lastAutoTable.finalY+12;
+  doc.setFont("helvetica","bold");doc.setFontSize(8.5);doc.setTextColor(...AZ);
+  doc.text("NIVELES DE CRITICIDAD  –  Todo lote que vence dentro de los próximos "+d+" días ("+Math.round(d/30)+" meses) lleva sticker naranja en la caja",M,y);
+  const CC={v:[198,40,40],c:[198,40,40],m:[224,106,10],b:[46,125,50]};
+  const crit=vCrit();
+  doc.autoTable({startY:y+5,margin:{left:M,right:M},theme:"grid",
+    styles:{fontSize:7,cellPadding:3,lineColor:LN,lineWidth:.4,textColor:30,valign:"middle"},
+    body:[crit.map(()=>"")],columnStyles:{0:{cellWidth:UW/4},1:{cellWidth:UW/4},2:{cellWidth:UW/4},3:{cellWidth:UW/4}},
+    didParseCell:dd=>{if(dd.section==="body"){dd.cell.styles.minCellHeight=22}},
+    didDrawCell:dd=>{if(dd.section!=="body")return;const [a,b,c]=crit[dd.column.index];const x=dd.cell.x+3,yy=dd.cell.y+9,w=dd.cell.width-6;
+      doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setTextColor(...CC[c]);doc.text(a,x,yy);const aw=doc.getTextWidth(a+" ");
+      doc.setFont("helvetica","normal");doc.setTextColor(30);
+      const first=doc.splitTextToSize(b,Math.max(20,w-aw));
+      if(aw+doc.getTextWidth(first[0])<=w){doc.text(first[0],x+aw,yy);const rest=doc.splitTextToSize(b.slice(first[0].length).trim(),w);if(rest.length&&rest[0])doc.text(rest,x,yy+8)}
+      else doc.text(doc.splitTextToSize(b,w),x,yy+8)}});
+  /* tabla principal */
+  y=doc.lastAutoTable.finalY+12;
+  doc.setFont("helvetica","bold");doc.setFontSize(8.5);doc.setTextColor(...AZ);doc.text("LOTES VENCIDOS Y PRÓXIMOS A VENCER",M,y);
+  const tw=VEN_W.reduce((a,b)=>a+b,0),cs={};VEN_W.forEach((x,i)=>cs[i]={cellWidth:x*UW/tw});
+  cs[0].halign="center";cs[0].textColor=110;[2,3,4,5,7].forEach(i=>cs[i].halign="center");
+  const n=vFilas(),ej=$("vEj").checked,body=[];
+  for(let i=1;i<=n;i++) body.push(i===1&&ej?VEN_EJ.concat([""]):[String(i),"","","","","","","","",""]);
+  doc.autoTable({startY:y+5,margin:{left:M,right:M,bottom:30},theme:"grid",head:[VEN_HEADS],body,columnStyles:cs,
+    styles:{fontSize:6.8,cellPadding:2,minCellHeight:14.5,lineColor:LN,lineWidth:.4,textColor:30,valign:"middle",overflow:"ellipsize"},
+    headStyles:{fillColor:AZ,textColor:255,fontStyle:"bold",halign:"center",minCellHeight:13,fontSize:6.8},
+    didParseCell:dd=>{if(dd.section!=="body")return;
+      if(ej&&dd.row.index===0){dd.cell.styles.fontStyle="italic";dd.cell.styles.textColor=[130,130,130]}
+      else if(dd.row.index%2===1)dd.cell.styles.fillColor=[243,246,251]},
+    didDrawCell:dd=>{if(dd.section!=="body"||dd.column.index!==9)return;
+      const isEj=ej&&dd.row.index===0,lbl=["Sticker","Canje","Devol.","Baja"];
+      let x=dd.cell.x+4;const cy=dd.cell.y+dd.cell.height/2,bs=5.5;
+      doc.setFont("helvetica",isEj?"italic":"normal");doc.setFontSize(6.6);doc.setTextColor(isEj?130:30);doc.setDrawColor(isEj?150:70);doc.setLineWidth(.5);
+      lbl.forEach((t,i)=>{doc.rect(x,cy-bs/2,bs,bs);
+        if(isEj&&i===0){doc.setDrawColor(46,125,50);doc.setLineWidth(1);doc.line(x+1,cy,x+2.4,cy+1.8);doc.line(x+2.4,cy+1.8,x+5,cy-2);doc.setDrawColor(150);doc.setLineWidth(.5)}
+        doc.text(t,x+bs+2,cy+2.3);x+=bs+5+doc.getTextWidth(t)+4})}});
+  /* nota y firmas */
+  y=doc.lastAutoTable.finalY+9;
+  if(y+70>H-24){doc.addPage();y=M+10}
+  doc.setFont("helvetica","italic");doc.setFontSize(6.8);doc.setTextColor(80);
+  doc.text("El detalle completo se obtiene del archivo Excel adjunto al reporte automático del ERP. Ningún producto vencido se dispensa ni permanece en las áreas de dispensación o almacenamiento (POE-BCD-11).",M,y);
+  const sw=UW*0.24, sy=y+56;
+  [["REVISADO POR","Director Técnico",M+UW*0.13],["ACCIONES EJECUTADAS POR","Técnico en Farmacia",W-M-UW*0.13-sw]].forEach(([t,r,x])=>{
+    doc.setFont("helvetica","bold");doc.setFontSize(7.5);doc.setTextColor(30);doc.text(t,x+sw/2,y+16,{align:"center"});
+    doc.setFont("helvetica","italic");doc.setFontSize(6.8);doc.setTextColor(90);doc.text(r,x+sw/2,y+24,{align:"center"});
+    doc.setDrawColor(60);doc.setLineWidth(.5);doc.line(x,sy,x+sw,sy);
+    doc.setFont("helvetica","normal");doc.setFontSize(6.8);doc.setTextColor(30);doc.text("Nombre, firma y fecha",x+sw/2,sy+9,{align:"center"})});
+  /* pie en todas las hojas */
+  const pages=doc.getNumberOfPages();
+  for(let pg=1;pg<=pages;pg++){doc.setPage(pg);doc.setDrawColor(...LN);doc.setLineWidth(.5);doc.line(M,H-20,W-M,H-20);
+    doc.setFont("helvetica","normal");doc.setFontSize(6.8);doc.setTextColor(90);
+    doc.text($("vEmp").value+" – "+botica+" – "+$("vSede").value,M,H-11);
+    doc.setFont("helvetica","bold");doc.text("Versión: "+ver+(pages>1?"   ·   Hoja "+pg+" de "+pages:""),W-M,H-11,{align:"right"})}
+  const fd=$("vFecha").value;
+  return {doc,name:"Proximos_a_Vencer_"+$("vSede").value.replace(/\s+/g,"_")+(fd?"_"+fd:"")+".pdf"};
+}
+$("fv").addEventListener("input",renderVen);$("fv").addEventListener("change",renderVen);
+$("fv").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!$("vMarca").value){$("statusVen").textContent="Elige la botica antes de descargar.";$("vMarca").focus();return}
+  if(!$("vSede").value){$("statusVen").textContent="Elige la sede o almacén antes de descargar.";$("vSede").focus();return}
+  await savePDF(buildVenPDF,$("statusVen"),$("dlVen"));});
+renderVen();
 $("t2").addEventListener("click",()=>{tomas=2;render()});
 $("t3").addEventListener("click",()=>{tomas=3;render()});
 $("f").addEventListener("input",render);$("f").addEventListener("change",render);
