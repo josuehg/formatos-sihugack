@@ -260,7 +260,7 @@ td.num{color:var(--muted)}
             <legend>Para (trabajador)</legend>
             <label>Apellidos y nombres<input id="mPara" placeholder="Ej. Pérez Quispe, Ana María"></label>
             <div class="row2">
-              <label>Cargo<input id="mParaCargo" value="Técnico en Farmacia" list="cargos"></label>
+              <label>Cargo<select id="mParaCargo"><option selected>Técnico en Farmacia</option><option>Cajero(a)</option><option>Cajero(a) Agente BCP</option><option>Químico Farmacéutico</option><option>Director Técnico</option><option>Jefe de Local</option><option>Almacenero(a)</option><option>Administrador(a)</option><option value="otro">Otro (escribir)</option></select><input id="mParaCargoOtro" placeholder="Escribe el cargo" hidden></label>
               <label>DNI<input id="mParaDni" inputmode="numeric" maxlength="12"></label>
             </div>
           </fieldset>
@@ -268,7 +268,7 @@ td.num{color:var(--muted)}
             <legend>De (quien emite)</legend>
             <div class="row2">
               <label>Apellidos y nombres<input id="mDe"></label>
-              <label>Cargo<input id="mDeCargo" value="Jefe de Local" list="cargos"></label>
+              <label>Cargo<select id="mDeCargo"><option>Técnico en Farmacia</option><option>Cajero(a)</option><option>Cajero(a) Agente BCP</option><option>Químico Farmacéutico</option><option>Director Técnico</option><option selected>Jefe de Local</option><option>Almacenero(a)</option><option>Administrador(a)</option><option value="otro">Otro (escribir)</option></select><input id="mDeCargoOtro" placeholder="Escribe el cargo" hidden></label>
             </div>
           </fieldset>
           <fieldset>
@@ -316,7 +316,7 @@ td.num{color:var(--muted)}
             <label>Trabajador (apellidos y nombres)<input id="dNombre"></label>
             <div class="row2">
               <label>DNI<input id="dDni" inputmode="numeric" maxlength="12"></label>
-              <label>Cargo<input id="dCargo" value="Técnico en Farmacia" list="cargos"></label>
+              <label>Cargo<select id="dCargo"><option selected>Técnico en Farmacia</option><option>Cajero(a)</option><option>Cajero(a) Agente BCP</option><option>Químico Farmacéutico</option><option>Director Técnico</option><option>Jefe de Local</option><option>Almacenero(a)</option><option>Administrador(a)</option><option value="otro">Otro (escribir)</option></select><input id="dCargoOtro" placeholder="Escribe el cargo" hidden></label>
             </div>
             <div class="row2">
               <label>Fecha del documento<input id="dFecha" type="date"></label>
@@ -374,7 +374,7 @@ td.num{color:var(--muted)}
               <label>Sede<select id="fSede"><option value="" selected disabled>Elegir local</option><option>FAUCETTE A</option><option>FAUCETTE B</option><option>ZOLEZZI A</option><option>ZOLEZZI B</option><option>ZOLEZZI SOTA</option><option>ZOLEZZI SOTB</option><option>COLON A4</option><option>FERRER 213</option><option>FERRER 217</option></select></label>
             </div>
             <div class="row2">
-              <label>Cargo (opcional)<input id="fCargo" list="cargos"></label>
+              <label>Cargo (opcional)<select id="fCargo"><option value="">Sin especificar</option><option>Técnico en Farmacia</option><option>Cajero(a)</option><option>Cajero(a) Agente BCP</option><option>Químico Farmacéutico</option><option>Director Técnico</option><option>Jefe de Local</option><option>Almacenero(a)</option><option>Administrador(a)</option><option value="otro">Otro (escribir)</option></select><input id="fCargoOtro" placeholder="Escribe el cargo" hidden></label>
               <label>Fecha de ingreso (opcional)<input id="fIngreso" type="date"></label>
             </div>
           </fieldset>
@@ -392,7 +392,6 @@ td.num{color:var(--muted)}
       </div>
     </div>
   </section>
-  <datalist id="cargos"><option>Técnico en Farmacia</option><option>Químico Farmacéutico</option><option>Director Técnico</option><option>Jefe de Local</option><option>Cajero(a)</option><option>Cajero(a) Agente BCP</option><option>Almacenero(a)</option><option>Administrador(a)</option></datalist>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -601,6 +600,8 @@ const money=n=>(Math.round((+n||0)*100)/100).toLocaleString("es-PE",{minimumFrac
 const val=(id,f)=>{const v=($(id).value||"").trim();return v||f||""};
 const BL=(v,n)=>v||"_".repeat(n||22);
 
+function cargo(id){const v=$(id).value;return v==="otro"?val(id+"Otro"):v}
+["mParaCargo","mDeCargo","dCargo","fCargo"].forEach(id=>$(id).addEventListener("change",()=>{const o=$(id+"Otro");o.hidden=$(id).value!=="otro";if(!o.hidden)o.focus()}));
 /* número a letras (soles) */
 function letras(n){
   const U=["","uno","dos","tres","cuatro","cinco","seis","siete","ocho","nueve","diez","once","doce","trece","catorce","quince","dieciséis","diecisiete","dieciocho","diecinueve","veinte","veintiuno","veintidós","veintitrés","veinticuatro","veinticinco","veintiséis","veintisiete","veintiocho","veintinueve"];
@@ -668,8 +669,8 @@ function memoAsunto(){return $("mAsunto").value==="otro"?val("mAsuntoOtro","____
 function buildMemo(){
   const doc=nuevoDoc(),W=doc.internal.pageSize.getWidth(),M=56,UW=W-2*M,marca=$("mMarca").value,sede=$("mSede").value;
   let y=cabecera(doc,marca,"MEMORÁNDUM N° "+val("mNum","______"));
-  const filas=[["PARA:",BL(val("mPara"),40)+"\n"+val("mParaCargo")+(val("mParaDni")?"   ·   DNI "+val("mParaDni"):"")],
-    ["DE:",BL(val("mDe"),40)+"\n"+val("mDeCargo")],
+  const filas=[["PARA:",BL(val("mPara"),40)+"\n"+cargo("mParaCargo")+(val("mParaDni")?"   ·   DNI "+val("mParaDni"):"")],
+    ["DE:",BL(val("mDe"),40)+"\n"+cargo("mDeCargo")],
     ["ASUNTO:",memoAsunto()],
     ["SEDE:",(BOT_TXT[marca]||"")+(sede?" – "+sede:"")],
     ["FECHA:",val("mCiudad","Lima")+", "+fLarga($("mFecha").value)]];
@@ -684,7 +685,7 @@ function buildMemo(){
   if(med){y=asegurar(doc,y,40);y=parrafo(doc,"Medida o indicación:",M,y,UW,{bold:true,color:AZUL});y+=2;y=parrafo(doc,med,M,y,UW,{justify:true});y+=10}
   y=parrafo(doc,"Atentamente,",M,y,UW);
   y=asegurar(doc,y+50,70);const sw=UW*0.42;
-  firma(doc,M,y+30,sw,[BL(val("mDe"),30),val("mDeCargo")]);
+  firma(doc,M,y+30,sw,[BL(val("mDe"),30),cargo("mDeCargo")]);
   firma(doc,W-M-sw,y+30,sw,["Recibí conforme",BL(val("mPara"),30),"DNI: "+BL(val("mParaDni"),12)+"     Fecha: ___/___/______"]);
   if($("mCc").checked){doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(90);doc.text("C.c.: File personal",M,y+82)}
   pie(doc,marca,sede,"Memorándum N° "+val("mNum","—"));
@@ -723,7 +724,7 @@ function buildDesc(){
   const doc=nuevoDoc(),W=doc.internal.pageSize.getWidth(),M=56,UW=W-2*M,marca=$("dMarca").value,sede=$("dSede").value,c=caso(),t=totalDesc(),q=cuotas();
   let y=cabecera(doc,marca,"AUTORIZACIÓN DE DESCUENTO","Caso: "+CASOS[c]);
   y+=6;
-  const intro="Yo, "+BL(val("dNombre"),38)+", identificado(a) con DNI N° "+BL(val("dDni"),10)+", en mi calidad de "+BL(val("dCargo"),20)+" de "+(BOT_TXT[marca]||"__________")+" – sede "+BL(sede,14)+", de la empresa "+EMPRESA+", AUTORIZO de manera expresa y voluntaria a mi empleador a descontar de mi remuneración la suma de S/ "+money(t)+" ("+letras(t).toLowerCase()+"), por el siguiente concepto:";
+  const intro="Yo, "+BL(val("dNombre"),38)+", identificado(a) con DNI N° "+BL(val("dDni"),10)+", en mi calidad de "+BL(cargo("dCargo"),20)+" de "+(BOT_TXT[marca]||"__________")+" – sede "+BL(sede,14)+", de la empresa "+EMPRESA+", AUTORIZO de manera expresa y voluntaria a mi empleador a descontar de mi remuneración la suma de S/ "+money(t)+" ("+letras(t).toLowerCase()+"), por el siguiente concepto:";
   y=parrafo(doc,intro,M,y,UW,{justify:true});y+=8;
   if(esCaja(c)){
     doc.autoTable({startY:y,margin:{left:M,right:M},theme:"grid",
@@ -772,7 +773,7 @@ function buildFicha(){
   const ST={fontSize:7.2,cellPadding:2.5,lineColor:LINEA,lineWidth:.4,textColor:25,valign:"middle"};
   const lb={fontStyle:"bold",fillColor:CLARO};
   doc.autoTable({startY:64,margin:{left:M,right:M},theme:"grid",styles:ST,
-    body:[["Empresa:",EMPRESA,"Botica:",BOT_TXT[marca]||"","Sede:",sede||""],["Cargo:",val("fCargo"),"F. de ingreso:",$("fIngreso").value?fCorta($("fIngreso").value):"___/___/______","",""]],
+    body:[["Empresa:",EMPRESA,"Botica:",BOT_TXT[marca]||"","Sede:",sede||""],["Cargo:",cargo("fCargo"),"F. de ingreso:",$("fIngreso").value?fCorta($("fIngreso").value):"___/___/______","",""]],
     columnStyles:{0:{...lb,cellWidth:48},1:{cellWidth:120},2:{...lb,cellWidth:62},3:{cellWidth:118},4:{...lb,cellWidth:36}}});
   let y=doc.lastAutoTable.finalY+6;
   const sec=t=>{doc.setFont("helvetica","bold");doc.setFontSize(7.8);doc.setTextColor(...AZUL);doc.text(t,M,y+8);y+=11};
