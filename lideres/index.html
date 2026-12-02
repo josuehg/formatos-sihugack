@@ -27,7 +27,7 @@ textarea{font:inherit;font-size:.95rem;color:var(--ink);background:var(--bg);bor
 textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .pdfprev{width:100%;height:80vh;min-height:560px;border:1px solid var(--line);border-radius:8px;background:#FFFFFF;display:block}
 .prevnote{font-size:.8rem;color:var(--muted);margin:6px 0 0}
-.cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .cases label{flex-direction:row;align-items:center;gap:6px;border:1px solid var(--line);border-radius:7px;padding:8px;color:var(--ink);cursor:pointer;font-size:.85rem}
 .cases label:has(input:checked){border-color:var(--accent);background:var(--soft)}
 .cases input{width:auto}
@@ -274,7 +274,7 @@ td.num{color:var(--muted)}
           <fieldset>
             <legend>Contenido</legend>
             <label>Asunto<select id="mAsunto">
-              <option>Llamada de atención</option><option>Tardanza reiterada</option><option>Inasistencia injustificada</option><option>Incumplimiento de procedimientos</option><option>Faltante de caja</option><option>Productos vencidos</option><option>Productos dañados</option><option>Felicitación</option><option value="otro">Otro (escribir)</option>
+              <option>Llamada de atención</option><option>Tardanza reiterada</option><option>Inasistencia injustificada</option><option>Incumplimiento de procedimientos</option><option>Faltante de caja</option><option>Faltante en Agente BCP</option><option>Operación errada en Agente BCP</option><option>Productos vencidos</option><option>Productos dañados</option><option>Felicitación</option><option value="otro">Otro (escribir)</option>
             </select></label>
             <label id="mAsuntoOtroBox" hidden>Asunto (escribe)<input id="mAsuntoOtro"></label>
             <label>Hechos<textarea id="mHechos" rows="5" placeholder="Describe qué pasó, cuándo y dónde. Ej.: El día 28/11/2026, en el cierre del turno tarde, se detectó un faltante de S/ 45.00 en la caja 1."></textarea></label>
@@ -304,6 +304,7 @@ td.num{color:var(--muted)}
               <label><input type="radio" name="dCaso" value="caja" checked> Faltante de caja</label>
               <label><input type="radio" name="dCaso" value="vencidos"> Productos vencidos</label>
               <label><input type="radio" name="dCaso" value="danados"> Productos dañados</label>
+              <label><input type="radio" name="dCaso" value="agente"> Faltante Agente BCP</label>
             </div>
           </fieldset>
           <fieldset>
@@ -323,13 +324,13 @@ td.num{color:var(--muted)}
             </div>
           </fieldset>
           <fieldset id="dCajaBox">
-            <legend>Faltante de caja</legend>
+            <legend id="dCajaLeg">Faltante de caja</legend>
             <div class="row2">
               <label>Fecha del cuadre<input id="dCFecha" type="date"></label>
               <label>Turno<select id="dCTurno"><option>Mañana</option><option>Tarde</option><option>Noche</option><option>Turno completo</option></select></label>
             </div>
             <div class="row2">
-              <label>Caja N° (opcional)<input id="dCCaja"></label>
+              <label><span id="dCCajaLbl">Caja N° (opcional)</span><input id="dCCaja"></label>
               <label>Monto faltante S/<input id="dCMonto" type="number" min="0" step="0.01" placeholder="0.00"></label>
             </div>
           </fieldset>
@@ -341,7 +342,7 @@ td.num{color:var(--muted)}
           <fieldset>
             <legend>Descuento</legend>
             <div class="total"><span>Monto a descontar</span><span id="dTotal">S/ 0.00</span></div>
-            <p class="words" id="dWords">Son: cero y 00/100 soles</p>
+            <p class="words" id="dWords">Son: cero con 00/100 soles</p>
             <div class="row2">
               <label>N° de cuotas<input id="dCuotas" type="number" min="1" max="24" step="1" value="1"></label>
               <label>Desde la planilla de<input id="dInicio" type="month"></label>
@@ -391,7 +392,7 @@ td.num{color:var(--muted)}
       </div>
     </div>
   </section>
-  <datalist id="cargos"><option>Técnico en Farmacia</option><option>Químico Farmacéutico</option><option>Director Técnico</option><option>Jefe de Local</option><option>Cajero(a)</option><option>Almacenero(a)</option><option>Administrador(a)</option></datalist>
+  <datalist id="cargos"><option>Técnico en Farmacia</option><option>Químico Farmacéutico</option><option>Director Técnico</option><option>Jefe de Local</option><option>Cajero(a)</option><option>Cajero(a) Agente BCP</option><option>Almacenero(a)</option><option>Administrador(a)</option></datalist>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -698,7 +699,8 @@ $("fm").addEventListener("submit",async e=>{e.preventDefault();
 /* ================= AUTORIZACIÓN DE DESCUENTO ================= */
 $("dFecha").value=isoHoy();
 (function(){const d=new Date();$("dInicio").value=d.getFullYear()+"-"+pad(d.getMonth()+1)})();
-const CASOS={caja:"FALTANTE DE CAJA",vencidos:"PRODUCTOS VENCIDOS",danados:"PRODUCTOS DAÑADOS"};
+const CASOS={caja:"Faltante de caja",vencidos:"Productos vencidos",danados:"Productos dañados",agente:"Faltante en Agente BCP"};
+const esCaja=c=>c==="caja"||c==="agente";
 const caso=()=>(document.querySelector('input[name="dCaso"]:checked')||{}).value||"caja";
 function filaProd(p){p=p||{};const tr=document.createElement("tr");
   tr.innerHTML='<td><input class="pp" aria-label="Producto"></td><td style="width:16%"><input class="pl" aria-label="Lote"></td><td style="width:12%"><input class="pc" type="number" min="0" step="1" aria-label="Cantidad"></td><td style="width:17%"><input class="pu" type="number" min="0" step="0.01" aria-label="Costo unitario"></td><td class="sub">0.00</td><td><button type="button" aria-label="Quitar producto">✕</button></td>';
@@ -708,24 +710,25 @@ function filaProd(p){p=p||{};const tr=document.createElement("tr");
 for(let i=0;i<3;i++)filaProd();
 $("dAdd").addEventListener("click",()=>{if($("dRows").children.length<15){filaProd();$("dRows").lastChild.querySelector(".pp").focus()}});
 function prods(){return [...$("dRows").children].map(tr=>({n:tr.querySelector(".pp").value.trim(),l:tr.querySelector(".pl").value.trim(),c:+tr.querySelector(".pc").value||0,u:+tr.querySelector(".pu").value||0})).filter(p=>p.n||p.c||p.u)}
-function totalDesc(){return caso()==="caja"?(+$("dCMonto").value||0):prods().reduce((a,p)=>a+p.c*p.u,0)}
+function totalDesc(){return esCaja(caso())?(+$("dCMonto").value||0):prods().reduce((a,p)=>a+p.c*p.u,0)}
 function cuotas(){const n=Math.max(1,Math.min(24,parseInt($("dCuotas").value,10)||1)),t=Math.round(totalDesc()*100)/100;const c=Math.floor(t/n*100)/100;return {n,c,ult:Math.round((t-c*(n-1))*100)/100}}
 function calcDesc(){
-  const c=caso();$("dCajaBox").hidden=c!=="caja";$("dProdBox").hidden=c==="caja";$("dProdLeg").textContent=c==="vencidos"?"Productos vencidos":"Productos dañados";
+  const c=caso();$("dCajaBox").hidden=!esCaja(c);$("dProdBox").hidden=esCaja(c);
+  $("dCajaLeg").textContent=c==="agente"?"Faltante en Agente BCP":"Faltante de caja";$("dCCajaLbl").textContent=c==="agente"?"Cód. de agente / terminal (opcional)":"Caja N° (opcional)";$("dProdLeg").textContent=c==="vencidos"?"Productos vencidos":"Productos dañados";
   [...$("dRows").children].forEach(tr=>{tr.querySelector(".sub").textContent=money((+tr.querySelector(".pc").value||0)*(+tr.querySelector(".pu").value||0))});
   const t=totalDesc();$("dTotal").textContent="S/ "+money(t);$("dWords").textContent="Son: "+letras(t).toLowerCase();
 }
 $("fd").addEventListener("input",calcDesc);$("fd").addEventListener("change",calcDesc);calcDesc();
 function buildDesc(){
   const doc=nuevoDoc(),W=doc.internal.pageSize.getWidth(),M=56,UW=W-2*M,marca=$("dMarca").value,sede=$("dSede").value,c=caso(),t=totalDesc(),q=cuotas();
-  let y=cabecera(doc,marca,"AUTORIZACIÓN DE DESCUENTO","Caso: "+CASOS[c].charAt(0)+CASOS[c].slice(1).toLowerCase());
+  let y=cabecera(doc,marca,"AUTORIZACIÓN DE DESCUENTO","Caso: "+CASOS[c]);
   y+=6;
   const intro="Yo, "+BL(val("dNombre"),38)+", identificado(a) con DNI N° "+BL(val("dDni"),10)+", en mi calidad de "+BL(val("dCargo"),20)+" de "+(BOT_TXT[marca]||"__________")+" – sede "+BL(sede,14)+", de la empresa "+EMPRESA+", AUTORIZO de manera expresa y voluntaria a mi empleador a descontar de mi remuneración la suma de S/ "+money(t)+" ("+letras(t).toLowerCase()+"), por el siguiente concepto:";
   y=parrafo(doc,intro,M,y,UW,{justify:true});y+=8;
-  if(c==="caja"){
+  if(esCaja(c)){
     doc.autoTable({startY:y,margin:{left:M,right:M},theme:"grid",
-      head:[["Concepto","Fecha del cuadre","Turno","Caja N°","Monto S/"]],
-      body:[["Faltante de caja",fCorta($("dCFecha").value),$("dCTurno").value,val("dCCaja","—"),money(t)]],
+      head:[["Concepto","Fecha del cuadre","Turno",c==="agente"?"Cód. agente / terminal":"Caja N°","Monto S/"]],
+      body:[[CASOS[c],fCorta($("dCFecha").value),$("dCTurno").value,val("dCCaja","—"),money(t)]],
       styles:{fontSize:9,cellPadding:5,lineColor:LINEA,lineWidth:.4,textColor:25,halign:"center"},
       headStyles:{fillColor:AZUL,textColor:255,fontStyle:"bold"},columnStyles:{0:{halign:"left"},4:{halign:"right",fontStyle:"bold"}}});
   }else{
@@ -751,13 +754,13 @@ function buildDesc(){
   firma(doc,M,y+50,sw,["Firma del trabajador(a)",BL(val("dNombre"),30),"DNI: "+BL(val("dDni"),12)]);
   doc.setDrawColor(90);doc.rect(M+sw+14,y-10,hb*0.82,hb);doc.setFont("helvetica","normal");doc.setFontSize(7);doc.setTextColor(90);doc.text("Huella digital",M+sw+14+hb*0.41,y+hb+1,{align:"center"});
   firma(doc,W-M-sw,y+50,sw,["V°B° Jefe de local / Administración",BL(val("dJefe"),30)]);
-  pie(doc,marca,sede,"Autorización de descuento · "+CASOS[c].toLowerCase());
-  return {doc,name:"Autorizacion_Descuento_"+({caja:"Faltante_Caja",vencidos:"Vencidos",danados:"Danados"}[c])+(val("dNombre")?"_"+val("dNombre").split(/[ ,]+/)[0]:"")+".pdf"};
+  pie(doc,marca,sede,"Autorización de descuento · "+CASOS[c]);
+  return {doc,name:"Autorizacion_Descuento_"+({caja:"Faltante_Caja",vencidos:"Vencidos",danados:"Danados",agente:"Faltante_Agente_BCP"}[c])+(val("dNombre")?"_"+val("dNombre").split(/[ ,]+/)[0]:"")+".pdf"};
 }
 enVivo("fd","desc",buildDesc,"pvDesc","pnDesc");
 $("fd").addEventListener("submit",async e=>{e.preventDefault();
   if(!exigir([["dMarca","Elige la botica antes de descargar."],["dSede","Elige la sede antes de descargar."],["dNombre","Escribe el nombre del trabajador."],["dDni","Escribe el DNI del trabajador."]],"stDesc"))return;
-  if(totalDesc()<=0){$("stDesc").textContent=caso()==="caja"?"Escribe el monto faltante.":"Agrega al menos un producto con cantidad y costo.";return}
+  if(totalDesc()<=0){$("stDesc").textContent=esCaja(caso())?"Escribe el monto faltante.":"Agrega al menos un producto con cantidad y costo.";return}
   await savePDF(buildDesc,$("stDesc"),$("dlDesc"))});
 
 /* ================= FICHA DE REGISTRO DE PERSONAL ================= */
